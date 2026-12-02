@@ -14,19 +14,19 @@ import pytest
 
 from conftest import AUTH, HERE, REAL_BIN, ROOT, Server
 
-EXPECTED = json.loads((HERE / "expected_get_field.json").read_text())       # pass-cli's own get_field()
-EXPECTED_NAMES = json.loads((HERE / "expected_field_names.json").read_text())  # pass-cli's own fields()
+VAULT = json.loads((HERE / "vault.json").read_text())       # what the mock pass-cli serves
+_expected = json.loads((HERE / "expected.json").read_text())
+EXPECTED = _expected["get_field"]                            # pass-cli's own get_field()
+EXPECTED_NAMES = _expected["field_names"]                    # pass-cli's own fields()
 ALLOWED_ITEMS = {"smtp-relay", "shadowed", "cloudflare-api", "just-a-note"}
 BLOCKED_ITEMS = {"visa", "home-wifi"}
 
 
 def secret_values():
-    """Every sensitive value present in the fixtures — must never reach a log line."""
+    """Every sensitive value present in vault.json — must never reach a log line."""
     vals = set()
-    for f in (HERE / "fixtures").glob("*.json"):
-        if f.name == "folders.json":
-            continue
-        c = json.loads(f.read_text())["item"]["content"]
+    for doc in VAULT["items"]:
+        c = doc["item"]["content"]
         body = next(iter(c["content"].values())) or {}
         for k in ("password", "number", "verification_number", "pin", "totp_uri"):
             if isinstance(body, dict) and body.get(k):
@@ -177,10 +177,10 @@ def test_lookup_argv(relay):
 
 @pytest.mark.parametrize("title", ["-leading-dash", "spaces and ?query=1#frag", "ümlaut ✓"])
 def test_titles_never_reach_argv(relay, title):
-    fx = json.loads((HERE / "fixtures" / "smtp-relay.json").read_text())
-    fx["item"].update(id="item_odd")
-    fx["item"]["content"]["title"] = title
-    (relay.env.fixtures / "odd.json").write_text(json.dumps(fx))
+    doc = json.loads(json.dumps(next(d for d in VAULT["items"] if d["item"]["id"] == "item_1")))  # smtp-relay
+    doc["item"].update(id="item_odd")
+    doc["item"]["content"]["title"] = title
+    relay.env.add_item(doc)
     assert relay.c.get(url(f"{title}/password"), headers=AUTH).json() == {"value": "login-password-VALUE"}
     assert not [a for c in relay.env.calls() for a in c["argv"] if title in a]
 
@@ -298,6 +298,16 @@ def test_garbage_output_is_502_without_reauth(relay_factory, monkeypatch):
 def test_unexpected_list_shape_is_502(relay):
     relay.env.flag("bad_list")
     assert relay.c.get(url("smtp-relay/password"), headers=AUTH).status_code == 502
+
+
+def test_new_pass_cli_fields_are_ignored(relay):
+    # pass-cli adds JSON fields without notice (2.7.1: last_use_time). New keys must never turn into a 502.
+    plain = relay.c.get(url("smtp-relay", "fields"), headers=AUTH).json()
+    relay.env.flag("unknown_keys")
+    r = relay.c.get(url("smtp-relay/password"), headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"value": "login-password-VALUE"}
+    assert relay.c.get(url("smtp-relay", "fields"), headers=AUTH).json() == plain   # no new field names leak in
 
 
 def test_timeout_is_504_and_lock_released(relay_factory, monkeypatch):
@@ -547,6 +557,23 @@ def test_real_binary_accepts_relay_argv(real_env, args):
 
 
 @NEEDS_25
+@pytest.mark.parametrize("cmd,flags", [
+    (["login"], []),
+    (["logout"], ["--force"]),
+    (["info"], []),
+    (["item", "list"], ["--filter-state", "--vault-name", "--output"]),
+    (["item", "view"], ["--item-id", "--vault-name", "--output"]),
+    (["folder", "list"], ["--vault-name", "--output"]),
+])
+def test_real_binary_still_has_relay_flags(cmd, flags):
+    # Every subcommand + flag the relay passes, checked via --help: no session or network needed.
+    r = subprocess.run([str(REAL_BIN), *cmd, "--help"], capture_output=True, text=True, timeout=10)
+    assert r.returncode == 0, r.stderr
+    for f in flags:
+        assert re.search(rf"^\s+(-\w, )?{f}\b", r.stdout, re.M), f"pass-cli {' '.join(cmd)}: {f} is gone"
+
+
+@NEEDS_25
 def test_real_binary_startup_exits_cleanly_without_proton(real_env, tmp_path):
     srv = Server("app", dict(os.environ), tmp_path / "real.log")
     srv.proc.wait(60)
@@ -558,3 +585,17 @@ def test_real_binary_startup_exits_cleanly_without_proton(real_env, tmp_path):
     assert "Error creating personal access token session" in log   # got past PAT parsing into networking
     assert "\x1b[" not in log and "Stack backtrace" not in log
     assert "a" * 64 not in log                     # PAT never logged
+
+# ── 10. Mock vs real pass-cli: drift guard ───────────────────────────────────
+# The mock replays hand-written JSON, so a green suite says nothing about what a new pass-cli prints.
+# This test fails on every version bump until someone has checked the upstream diff for JSON changes,
+# updated tests/vault.json to match, and then set its pass_cli_version to the new version.
+
+def test_vault_reviewed_for_pinned_pass_cli():
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    pinned = re.search(r"^ENV PASS_CLI_VERSION=(\S+)$", dockerfile, re.M).group(1)
+    reviewed = VAULT["pass_cli_version"]
+    assert reviewed == pinned, (
+        f"Dockerfile pins pass-cli {pinned} but tests/vault.json was last reviewed for {reviewed}. "
+        f"Check the upstream diff for JSON output changes, update tests/vault.json, then set its "
+        f"pass_cli_version to {pinned}.")

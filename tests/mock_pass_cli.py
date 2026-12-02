@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Mock pass-cli 2.5.x for proton-relay tests.
+Mock pass-cli for proton-relay tests, serving $MOCK_VAULT_FILE (a copy of tests/vault.json).
 
-Vault contents: every tests/fixtures/*.json except folders.json is one item, in the exact shape of
-`pass-cli item view --output json` (generated from pass-cli's own serde models). An item's folder is its
-"folder_id" (absent = vault root). folders.json is the `pass-cli folder list --output json` output.
-Error strings are copied from pass-cli 2.5.1 source / observed from the real binary.
+vault.json holds `folders` (the `folder list --output json` output) and `items` (one `item view --output json`
+document each, in pass-cli's serde shape). An item's folder is its "folder_id" (absent = vault root).
+Error strings are copied from pass-cli source / observed from the real binary.
+
+This mock only proves the relay handles *vault.json*. When pass-cli changes its JSON, vault.json must be
+updated by hand; test_vault_reviewed_for_pinned_pass_cli forces that review on every version bump.
 
 Session race model: Proton refresh tokens rotate, so two pass-cli processes on one session at once
 clobber each other. Any overlapping invocation is recorded, invalidates the session and fails.
@@ -18,6 +20,7 @@ Control files in $MOCK_DIR:
                 `login` clears it
   broken        every data command fails, even after a fresh login
   bad_list      `item list` prints valid JSON in the wrong shape
+  unknown_keys  `item list` / `item view` add keys the relay has never seen (a future pass-cli)
   calls.jsonl   one JSON line per invocation (argv + relevant env)
   overlaps      count of detected concurrent invocations
 """
@@ -28,7 +31,7 @@ import time
 from pathlib import Path
 
 M = Path(os.environ["MOCK_DIR"])
-FIXTURES = Path(os.environ["MOCK_FIXTURES"])
+VAULT_FILE = Path(os.environ["MOCK_VAULT_FILE"])
 VAULT = os.environ.get("MOCK_VAULT", "Homelab")
 LATENCY = float(os.environ.get("MOCK_LATENCY", "0"))
 HANG_TITLE = os.environ.get("MOCK_HANG_TITLE")
@@ -82,10 +85,12 @@ def arg(argv, name):
     return None
 
 
+def vault() -> dict:
+    return json.loads(VAULT_FILE.read_text())
+
+
 def items():
-    for f in sorted(FIXTURES.glob("*.json")):
-        if f.name != "folders.json":
-            yield json.loads(f.read_text())
+    return vault()["items"]
 
 
 def preflight(argv, vault_err: str):
@@ -121,17 +126,23 @@ def item_list(argv):
         if state and it["state"].lower() != state:
             continue
         kind = next(iter(it["content"]["content"]))
-        summary = {k: it[k] for k in ("id", "share_id", "vault_id", "state", "flags", "create_time", "modify_time")}
+        summary = {k: it[k] for k in ("id", "share_id", "vault_id", "state", "flags", "create_time", "modify_time",
+                                      "last_use_time")}   # last_use_time: pass-cli 2.7.1+
         if it.get("folder_id"):
             summary["folder_id"] = it["folder_id"]
         summary.update(title=it["content"]["title"], item_type=LIST_TYPES[kind])
+        if flag("unknown_keys"):
+            summary["future_field"] = {"nested": [1, 2]}
         out.append(summary)
-    print(json.dumps({"items": out}, indent=2))
+    result = {"items": out}
+    if flag("unknown_keys"):
+        result["future_field"] = "x"
+    print(json.dumps(result, indent=2))
 
 
 def folder_list(argv):
     preflight(argv, "Error finding vault [{v}]: Could not find vault {v}")
-    print((FIXTURES / "folders.json").read_text().rstrip("\n"))
+    print(json.dumps(vault()["folders"], indent=2))
 
 
 def item_view(argv):
@@ -148,6 +159,10 @@ def item_view(argv):
     if title == GARBAGE_TITLE:
         print("{not json")
         return
+    if flag("unknown_keys"):
+        found["future_field"] = "x"
+        found["item"]["future_field"] = None
+        found["item"]["content"]["future_field"] = []
     print(json.dumps(found, indent=2))
 
 

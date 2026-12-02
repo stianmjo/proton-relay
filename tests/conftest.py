@@ -28,6 +28,12 @@ def _calls(mdir: Path):
     return [json.loads(line) for line in f.read_text().splitlines()] if f.exists() else []
 
 
+def _add_item(vault_file: Path, doc: dict):
+    v = json.loads(vault_file.read_text())
+    v["items"].append(doc)
+    vault_file.write_text(json.dumps(v))
+
+
 @pytest.fixture
 def mock_env(tmp_path, monkeypatch):
     mdir = tmp_path / "mock"
@@ -37,14 +43,14 @@ def mock_env(tmp_path, monkeypatch):
     wrapper = bindir / "pass-cli"
     wrapper.write_text(f'#!/bin/sh\nexec {sys.executable} {HERE / "mock_pass_cli.py"} "$@"\n')
     wrapper.chmod(0o755)
-    fixtures = tmp_path / "fixtures"
-    shutil.copytree(HERE / "fixtures", fixtures)
+    vault_file = tmp_path / "vault.json"   # per-test copy: tests may add items
+    shutil.copy(HERE / "vault.json", vault_file)
     session = tmp_path / "session"
     session.mkdir()
     env = {
         "PATH": f"{bindir}:{os.environ['PATH']}",
         "MOCK_DIR": str(mdir),
-        "MOCK_FIXTURES": str(fixtures),
+        "MOCK_VAULT_FILE": str(vault_file),
         "PROTON_PASS_PERSONAL_ACCESS_TOKEN": "pst_test::key",
         "PROTON_PASS_VAULT": "Homelab",
         "BRIDGE_TOKEN": TOKEN,
@@ -59,7 +65,8 @@ def mock_env(tmp_path, monkeypatch):
               "MOCK_HANG_TITLE", "MOCK_GARBAGE_TITLE", "PASS_CLI_TIMEOUT_SECONDS"):
         monkeypatch.delenv(k, raising=False)
     return SimpleNamespace(
-        dir=mdir, fixtures=fixtures, session=session, tmp=tmp_path, bindir=bindir,
+        dir=mdir, session=session, tmp=tmp_path, bindir=bindir,
+        add_item=lambda doc: _add_item(vault_file, doc),
         calls=lambda: _calls(mdir),
         flag=lambda name: (mdir / name).write_text("1"),
         overlaps=lambda: int((mdir / "overlaps").read_text()) if (mdir / "overlaps").exists() else 0,
