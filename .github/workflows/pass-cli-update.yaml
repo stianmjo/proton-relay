@@ -76,5 +76,9 @@ jobs:
             Automated update of `pass-cli` to `${{ steps.check.outputs.latest_version }}`.
             - Version: `${{ steps.check.outputs.latest_version }}`
             - SHA256: `${{ steps.check.outputs.latest_hash }}`
+
             Source: https://proton.me/download/pass-cli/versions.json
+
+            Tests fail until `tests/vault.json` is reviewed: check the upstream changes for JSON output
+            changes, update the mock data, then set `pass_cli_version` to the new version.
           labels: dependencies

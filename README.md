@@ -7,8 +7,12 @@
 [![Tests](https://github.com/stianmjo/proton-relay/actions/workflows/tests.yaml/badge.svg)](https://github.com/stianmjo/proton-relay/actions/workflows/tests.yaml)
 [![Release](https://img.shields.io/github/v/release/stianmjo/proton-relay?color=6D4AFF)](https://github.com/stianmjo/proton-relay/releases)
 [![Image](https://img.shields.io/badge/image-ghcr.io-24292f?logo=docker&logoColor=white)](https://github.com/stianmjo/proton-relay/pkgs/container/proton-relay)
+[![License](https://img.shields.io/github/license/stianmjo/proton-relay?color=2ea44f)](LICENSE)
 
 </div>
+
+> [!NOTE]
+> This project is maintained with help from AI coding tools, including code changes, pass-cli updates and Docker image releases. Every change is reviewed and approved by the maintainer before it is merged or published.
 
 ## How it works
 
@@ -26,11 +30,14 @@ You write an `ExternalSecret` that names a Proton Pass item and field. External 
 
 - A Proton Pass plan that includes CLI access
 - A Kubernetes cluster with [External Secrets Operator](https://external-secrets.io/latest/introduction/getting-started/) installed
-- [`pass-cli`](https://github.com/protonpass/pass-cli) on your machine, logged in to your account
+- [`pass-cli`](https://github.com/protonpass/pass-cli) on your machine, logged in to your account. You only need it to create the token in step 1. The relay brings its own.
 
 ## Setup
 
 ### 1. Create a vault and a read-only token
+
+> [!IMPORTANT]
+> The token is shown only once, when you create it. Copy it somewhere safe for step 2.
 
 Create a vault in Proton Pass for your cluster, for example `Kubernetes`. Then create a personal access token (PAT) that can only read that vault:
 
@@ -38,9 +45,6 @@ Create a vault in Proton Pass for your cluster, for example `Kubernetes`. Then c
 pass-cli pat create --name "my-cluster" --expiration 1y
 pass-cli pat access grant --pat-name "my-cluster" --vault-name "Kubernetes" --role viewer
 ```
-
-> [!IMPORTANT]
-> The token is shown only once. Keep it for the next step.
 
 ### 2. Store the token in the cluster
 
@@ -64,7 +68,7 @@ kubectl apply -f deploy/deployment.yaml -f deploy/eso-secretstore.yaml
 kubectl logs -n external-secrets deploy/proton-relay
 ```
 
-The log should end with `proton-relay ready | vault=Kubernetes`.
+The log should show `proton-relay ready | vault=Kubernetes`.
 
 ### 4. Sync your first secret
 
@@ -105,15 +109,18 @@ More examples are in [`deploy/externalsecret.yaml.example`](deploy/externalsecre
 | `cloudflare/API.token` | field `token` in section `API` |
 | `id:<ItemID>/password` | the item with that ID, in any folder |
 
+- Fields inside a custom section of an item are written `Section.field`.
 - Item and folder names must match exactly. Field names ignore case.
-- Login, Note and Custom items are served. Credit cards, Wi-Fi and identities never are.
+- Avoid `/` in item and folder names, and spaces in any name: the key becomes part of a URL.
+- Login, Note and Custom items are served, and SSH keys if you turn them on (see Configuration). Credit cards, Wi-Fi and identities never are.
 - If two items or folders share a name in the same place, the relay refuses to guess. Rename one, or use `id:`.
 
 > [!TIP]
 > To see an item's ID and field names:
 > ```sh
+> TOKEN=$(kubectl get secret proton-relay -n external-secrets -o jsonpath='{.data.BRIDGE_TOKEN}' | base64 -d)
 > kubectl run -it --rm lookup --image=curlimages/curl -n external-secrets -- \
->   curl -s -H "Authorization: Bearer <BRIDGE_TOKEN>" http://proton-relay/fields/my-app/postgres
+>   curl -s -H "Authorization: Bearer $TOKEN" http://proton-relay/fields/my-app/postgres
 > ```
 > This doesn't work after the network lockdown below, which only lets ESO reach the relay.
 
@@ -124,8 +131,8 @@ The PAT expires after the time you chose in step 1. Renew it a couple of weeks b
 ```sh
 pass-cli pat renew --pat-name "my-cluster" --expiration 1y
 read -rsp 'New PAT: ' PAT; echo
-kubectl patch secret proton-relay -n external-secrets --type=json \
-  -p="[{\"op\":\"replace\",\"path\":\"/data/PROTON_PASS_PERSONAL_ACCESS_TOKEN\",\"value\":\"$(printf %s "$PAT" | base64 -w0)\"}]"
+kubectl patch secret proton-relay -n external-secrets \
+  -p "{\"stringData\":{\"PROTON_PASS_PERSONAL_ACCESS_TOKEN\":\"$PAT\"}}"
 unset PAT
 kubectl rollout restart deploy/proton-relay -n external-secrets
 ```
@@ -135,12 +142,15 @@ kubectl rollout restart deploy/proton-relay -n external-secrets
 > [!WARNING]
 > Port 8080 also serves secrets. Don't point an uptime monitor at it.
 
-To monitor the relay safely, add the health-only sidecar on port 8081 and restrict who can reach which port:
+To monitor the relay safely, add a health-only sidecar on port 8081 and restrict who can reach which port:
 
-```sh
-kubectl apply -f deploy/health-proxy.yaml.example     # then add the sidecar, see the comments in the file
-kubectl apply -f deploy/networkpolicy.yaml.example    # set your monitor's namespace and labels first
-```
+1. Add the sidecar container, its volumes and the `8081` Service port to `deploy/deployment.yaml`. The comments at the top of [`deploy/health-proxy.yaml.example`](deploy/health-proxy.yaml.example) have the exact blocks.
+2. In [`deploy/networkpolicy.yaml.example`](deploy/networkpolicy.yaml.example), set your monitor's namespace and labels.
+3. Apply everything:
+
+   ```sh
+   kubectl apply -f deploy/health-proxy.yaml.example -f deploy/networkpolicy.yaml.example -f deploy/deployment.yaml
+   ```
 
 Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO can reach port 8080, only your monitor can reach 8081, and the relay can only make DNS and HTTPS requests to the internet.
 
@@ -177,9 +187,10 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 |---|---|
 | `400` | malformed key |
 | `401` | wrong `BRIDGE_TOKEN` |
-| `403` | item type not served |
+| `403` | no token sent, or item type not served |
 | `404` | item, folder or field not found |
 | `409` | ambiguous key, two items or folders share the name |
+| `500` | `PROTON_PASS_VAULT` doesn't match a vault the token can read |
 | `502` | pass-cli error |
 | `503` | can't log in to Proton, or too busy |
 | `504` | pass-cli timed out |
@@ -196,3 +207,7 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 - **More detail.** Set `LOG_LEVEL=DEBUG` to log pass-cli's error messages.
 
 </details>
+
+## License
+
+[MIT](LICENSE)
