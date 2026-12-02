@@ -210,4 +210,6 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Provided as is, without warranty. Use at your own risk.
+
+Not affiliated with or endorsed by Proton AG. Proton and Proton Pass are trademarks of Proton AG.
