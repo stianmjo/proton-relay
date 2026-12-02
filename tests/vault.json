@@ -1,0 +1,479 @@
+{
+  "_comment": "Mock vault for tests/mock_pass_cli.py. folders = `pass-cli folder list --output json`; each items[] entry = `pass-cli item view --output json` for one item. Keep in step with pass_cli_version (see the drift-guard test).",
+  "pass_cli_version": "2.8.0",
+  "folders": [
+    {
+      "id": "folder_auth",
+      "share_id": "share_homelab",
+      "parent_folder_id": null,
+      "content": {
+        "name": "authentik"
+      }
+    },
+    {
+      "id": "folder_media",
+      "share_id": "share_homelab",
+      "parent_folder_id": null,
+      "content": {
+        "name": "media"
+      }
+    },
+    {
+      "id": "folder_db",
+      "share_id": "share_homelab",
+      "parent_folder_id": "folder_auth",
+      "content": {
+        "name": "db"
+      }
+    },
+    {
+      "id": "folder_dup1",
+      "share_id": "share_homelab",
+      "parent_folder_id": null,
+      "content": {
+        "name": "dup"
+      }
+    },
+    {
+      "id": "folder_dup2",
+      "share_id": "share_homelab",
+      "parent_folder_id": null,
+      "content": {
+        "name": "dup"
+      }
+    }
+  ],
+  "items": [
+    {
+      "item": {
+        "id": "item_12",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "postgres",
+          "note": "",
+          "item_uuid": "uuid-item_12",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_12",
+              "password": "auth-db-pg-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42",
+        "folder_id": "folder_db"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_10",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "postgres",
+          "note": "",
+          "item_uuid": "uuid-item_10",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_10",
+              "password": "auth-pg-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null,
+        "folder_id": "folder_auth"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_3",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "cloudflare-api",
+          "note": "DNS-01 token for cert-manager",
+          "item_uuid": "uuid-3",
+          "content": {
+            "Custom": {
+              "sections": [
+                {
+                  "section_name": "API",
+                  "section_fields": [
+                    {
+                      "name": "token",
+                      "content": {
+                        "Hidden": "cf-api-token"
+                      }
+                    },
+                    {
+                      "name": "account_id",
+                      "content": {
+                        "Text": "acc-42"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "section_name": "Zone",
+                  "section_fields": [
+                    {
+                      "name": "zone_id",
+                      "content": {
+                        "Text": "zone-7"
+                      }
+                    },
+                    {
+                      "name": "token",
+                      "content": {
+                        "Hidden": "cf-zone-token"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "section_name": "db.prod",
+                  "section_fields": [
+                    {
+                      "name": "pass.word",
+                      "content": {
+                        "Hidden": "dotted-names"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "extra_fields": [
+            {
+              "name": "env",
+              "content": {
+                "Text": "prod"
+              }
+            }
+          ]
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_6",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "home-wifi",
+          "note": "",
+          "item_uuid": "uuid-6",
+          "content": {
+            "Wifi": {
+              "ssid": "nebula",
+              "password": "wifi-pw",
+              "security": "UnspecifiedWifiSecurity",
+              "sections": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_4",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "just-a-note",
+          "note": "multi\nline\nnote",
+          "item_uuid": "uuid-4",
+          "content": {
+            "Note": null
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_11",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "postgres",
+          "note": "",
+          "item_uuid": "uuid-item_11",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_11",
+              "password": "media-pg-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null,
+        "folder_id": "folder_media"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_2",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "shadowed",
+          "note": "",
+          "item_uuid": "uuid-2",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "svc",
+              "password": "real-login-pw",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": [
+            {
+              "name": "Password",
+              "content": {
+                "Hidden": "extra-field-wins"
+              }
+            }
+          ]
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_15",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "smtp-relay",
+          "note": "",
+          "item_uuid": "uuid-item_15",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_15",
+              "password": "trashed-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Trashed",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_1",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "smtp-relay",
+          "note": "Proton SMTP submission token",
+          "item_uuid": "uuid-1",
+          "content": {
+            "Login": {
+              "email": "noreply@nebulahvelvet.no",
+              "username": "noreply@nebulahvelvet.no",
+              "password": "login-password-VALUE",
+              "urls": [
+                "https://smtp.protonmail.ch",
+                "https://account.proton.me"
+              ],
+              "totp_uri": "otpauth://totp/smtp?secret=JBSWY3DPEHPK3PXP",
+              "passkeys": []
+            }
+          },
+          "extra_fields": [
+            {
+              "name": "api_key",
+              "content": {
+                "Hidden": "sk-live-1234"
+              }
+            },
+            {
+              "name": "region",
+              "content": {
+                "Text": "eu-north-1"
+              }
+            },
+            {
+              "name": "backup_totp",
+              "content": {
+                "Totp": "otpauth://totp/backup?secret=ABC"
+              }
+            },
+            {
+              "name": "rotated_at",
+              "content": {
+                "Timestamp": 1790000000
+              }
+            },
+            {
+              "name": "empty_custom",
+              "content": {
+                "Hidden": ""
+              }
+            }
+          ]
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_13",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "twin",
+          "note": "",
+          "item_uuid": "uuid-item_13",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_13",
+              "password": "twin-a-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_14",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "twin",
+          "note": "",
+          "item_uuid": "uuid-item_14",
+          "content": {
+            "Login": {
+              "email": "",
+              "username": "user-item_14",
+              "password": "twin-b-PASSWORD",
+              "urls": [],
+              "totp_uri": "",
+              "passkeys": []
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": "2026-11-28T07:15:42"
+      },
+      "attachments": []
+    },
+    {
+      "item": {
+        "id": "item_5",
+        "share_id": "share_homelab",
+        "vault_id": "vault_homelab",
+        "content": {
+          "title": "visa",
+          "note": "",
+          "item_uuid": "uuid-5",
+          "content": {
+            "CreditCard": {
+              "cardholder_name": "M J",
+              "card_type": "Unspecified",
+              "number": "4111111111111111",
+              "verification_number": "123",
+              "expiration_date": "2030-01",
+              "pin": "0000"
+            }
+          },
+          "extra_fields": []
+        },
+        "state": "Active",
+        "flags": [],
+        "create_time": "2026-09-21T14:13:20",
+        "modify_time": "2026-09-21T14:13:20",
+        "last_use_time": null
+      },
+      "attachments": []
+    }
+  ]
+}

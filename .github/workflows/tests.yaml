@@ -3,6 +3,11 @@ name: Tests
 on:
   pull_request:
   workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to test (default: the triggering ref)"
+        required: false
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -14,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
