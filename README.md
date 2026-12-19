@@ -180,7 +180,6 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 | `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | required | PAT with viewer access to the vault |
 | `PROTON_PASS_VAULT` | required | Vault name |
 | `BRIDGE_TOKEN` | required | Shared password between ESO and the relay |
-| `CACHE_TTL_SECONDS` | `60` | How long a value is cached, `0` turns caching off |
 | `PASS_CLI_TIMEOUT_SECONDS` | `60` | Max time for one pass-cli call |
 | `LOCK_WAIT_SECONDS` | `90` | Max time a request waits in line before `503` |
 | `LOGIN_BACKOFF_SECONDS` | `300` | Wait after a failed login before trying again |

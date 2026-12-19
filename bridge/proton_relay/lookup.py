@@ -1,40 +1,25 @@
-"""Finding the one item a key names: a cache in front, and one fresh login when the session is broken."""
+"""Finding the one item a key names, with one fresh login when the session is broken."""
 
 import logging
-import time
 
 from fastapi import HTTPException
 
 from . import passcli, session
-from .config import CACHE_TTL, LOCK_WAIT
+from .config import LOCK_WAIT
 from .errors import CliError, http_error
 from .keys import Ref
 
 log = logging.getLogger(__name__)
 
-_cache: dict[Ref, tuple[float, dict]] = {}  # ref -> (expires at, item)
-
 
 def get_item(ref: Ref) -> dict:
-    """The item `ref` names, from the cache or from pass-cli."""
-    if (item := _cached(ref)) is not None:
-        return item
+    """The item `ref` names, read fresh for every request. The relay keeps no copy."""
     if not session.lock.acquire(timeout=LOCK_WAIT):
         raise HTTPException(503, "Relay busy, retry later")
     try:
-        if (item := _cached(ref)) is not None:
-            return item  # another request fetched it while this one waited
-        item = _fetch_or_relogin(ref)
+        return _fetch_or_relogin(ref)
     finally:
         session.lock.release()
-    if CACHE_TTL > 0:
-        _cache[ref] = (time.monotonic() + CACHE_TTL, item)
-    return item
-
-
-def _cached(ref: Ref) -> dict | None:
-    expires, item = _cache.get(ref, (0.0, None))
-    return item if expires > time.monotonic() else None
 
 
 def _fetch_or_relogin(ref: Ref) -> dict:

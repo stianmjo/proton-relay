@@ -54,7 +54,6 @@ def mock_env(tmp_path, monkeypatch):
         "PROTON_PASS_VAULT": "Homelab",
         "BRIDGE_TOKEN": TOKEN,
         "PROTON_PASS_SESSION_DIR": str(tmp_path / "session"),
-        "CACHE_TTL_SECONDS": "0",
         "LOGIN_BACKOFF_SECONDS": "0",  # the backoff test sets its own
         "RUST_BACKTRACE": "1",         # so the tests see the relay turn it off for pass-cli
     }
@@ -76,7 +75,7 @@ def mock_env(tmp_path, monkeypatch):
         f = mdir / "overlaps"
         return int(f.read_text()) if f.exists() else 0
 
-    return SimpleNamespace(dir=mdir, add_item=add_item, calls=calls, overlaps=overlaps,
+    return SimpleNamespace(dir=mdir, vault_file=vault_file, add_item=add_item, calls=calls, overlaps=overlaps,
                            flag=lambda name: (mdir / name).write_text("1"))
 
 
