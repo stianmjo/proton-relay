@@ -15,7 +15,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py .
+COPY proton_relay/ proton_relay/
 
 RUN groupadd -g 1000 bridge && useradd -m -u 1000 -g 1000 bridge
 USER 1000:1000
@@ -23,4 +23,4 @@ ENV HOME=/home/bridge
 
 EXPOSE 8080
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "proton_relay.main:app", "--host", "0.0.0.0", "--port", "8080"]

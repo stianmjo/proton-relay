@@ -1,4 +1,4 @@
-"""Fixtures: the mock pass-cli on PATH, the app under a test client, and the app under a real uvicorn."""
+"""Fixtures: the mock pass-cli on PATH, the relay under a test client, and the relay under a real uvicorn."""
 
 import importlib
 import json
@@ -26,8 +26,11 @@ REAL_BIN = Path(os.environ.get("PASS_CLI_REAL_BIN") or shutil.which("pass-cli") 
 
 
 def load_app():
-    """Import bridge/app.py afresh, so it reads the current environment."""
-    return importlib.reload(sys.modules["app"]) if "app" in sys.modules else importlib.import_module("app")
+    """Import the relay afresh, so its settings come from the current environment. Returns the package."""
+    for name in [m for m in sys.modules if m == "proton_relay" or m.startswith("proton_relay.")]:
+        del sys.modules[name]
+    importlib.import_module("proton_relay.main")
+    return sys.modules["proton_relay"]
 
 
 @pytest.fixture
@@ -79,15 +82,15 @@ def mock_env(tmp_path, monkeypatch):
 
 @pytest.fixture
 def relay_factory(mock_env):
-    """Start the app, startup login included. Call it after the test has changed the environment."""
+    """Start the relay, startup login included. Call it after the test has changed the environment."""
     clients = []
 
     def start():
-        mod = load_app()
-        client = TestClient(mod.app)
+        pkg = load_app()
+        client = TestClient(pkg.main.app)
         client.__enter__()
         clients.append(client)
-        return SimpleNamespace(c=client, mod=mod, env=mock_env)
+        return SimpleNamespace(c=client, pkg=pkg, env=mock_env)
 
     yield start
     for client in reversed(clients):
@@ -100,7 +103,7 @@ def relay(relay_factory):
 
 
 class Server:
-    """bridge/app.py under a real uvicorn process."""
+    """The relay under a real uvicorn process."""
 
     def __init__(self, env, log_path, log_level="warning"):
         with socket.socket() as s:
@@ -110,7 +113,7 @@ class Server:
         self.log_path = log_path
         self.log = open(log_path, "w")
         self.proc = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app:app", "--port", str(self.port), "--log-level", log_level],
+            [sys.executable, "-m", "uvicorn", "proton_relay.main:app", "--port", str(self.port), "--log-level", log_level],
             cwd=ROOT, env=env, stdout=self.log, stderr=subprocess.STDOUT,
         )
 

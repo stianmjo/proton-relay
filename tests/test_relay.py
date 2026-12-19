@@ -1,4 +1,4 @@
-"""Tests for bridge/app.py. mock_pass_cli.py stands in for pass-cli; section 9 runs the real binary."""
+"""Tests for the relay (bridge/proton_relay). mock_pass_cli.py stands in for pass-cli; section 9 uses the real one."""
 
 import json
 import logging
@@ -55,7 +55,7 @@ def after_startup(env):
 
 
 def relay_logs(caplog, level=logging.DEBUG):
-    return [r.getMessage() for r in caplog.records if r.name == "proton-relay" and r.levelno >= level]
+    return [r.getMessage() for r in caplog.records if r.name.startswith("proton_relay") and r.levelno >= level]
 
 
 # ── 1. Startup and HTTP ───────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ def test_bearer_token_required(relay):
 @pytest.mark.parametrize("name", ["BRIDGE_TOKEN", "PROTON_PASS_VAULT", "PROTON_PASS_PERSONAL_ACCESS_TOKEN"])
 def test_missing_env_exits_cleanly(mock_env, name):
     env = dict(os.environ, **{name: ""})
-    p = subprocess.run([sys.executable, "-c", "import app"], cwd=ROOT, env=env, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-c", "import proton_relay.main"], cwd=ROOT, env=env, capture_output=True, text=True)
     assert p.returncode == 1 and name in p.stdout and "Traceback" not in p.stderr
 
 
@@ -89,9 +89,9 @@ def test_missing_env_exits_cleanly(mock_env, name):
 def test_fields_match_pass_cli(relay):
     """Names, order and lookups agree with pass-cli's own Item::fields() and get_field()."""
     item = next(d["item"] for d in VAULT["items"] if d["item"]["content"]["title"] == "cloudflare-api")
-    fields = relay.mod.item_fields(item)
+    fields = relay.pkg.fields.item_fields(item)
     assert [name for name, _ in fields] == EXPECTED["field_names"]
-    assert {q: relay.mod.get_field(fields, q) for q in EXPECTED["get_field"]} == EXPECTED["get_field"]
+    assert {q: relay.pkg.fields.get_field(fields, q) for q in EXPECTED["get_field"]} == EXPECTED["get_field"]
 
 
 @pytest.mark.parametrize("field,value", [
@@ -188,7 +188,7 @@ def test_only_custom_items_are_served(relay_factory, monkeypatch, caplog, title,
     resp = r.c.get(url(f"{title}/{field}"), headers=AUTH)
     assert resp.status_code == 403 and "Only Custom items" in resp.json()["detail"]
     assert r.c.get(url(title, "fields"), headers=AUTH).status_code == 403
-    assert calls(r.env, "item view") == [] and not r.mod._cache  # refused from metadata, never read
+    assert calls(r.env, "item view") == [] and not r.pkg.lookup._cache  # refused from metadata, never read
     assert secret not in resp.text and secret not in caplog.text
 
 
@@ -229,7 +229,7 @@ def test_failed_login_backs_off(relay_factory, monkeypatch):
     for _ in range(3):
         assert r.c.get(url("smtp-relay/password"), headers=AUTH).status_code == 503
     assert len(calls(r.env, "login")) == logins  # no login while backing off
-    r.mod._login_after = 0.0                     # backoff over
+    r.pkg.session._login_after = 0.0             # backoff over
     assert r.c.get(url("smtp-relay/password"), headers=AUTH).status_code == 200
 
 
@@ -348,10 +348,10 @@ def test_stderr_condensed(relay):
     raw = ("\x1b[2m2026-09-23T10:27:07Z\x1b[0m \x1b[31mERROR\x1b[0m \x1b[2mpass-cli/src/main.rs\x1b[0m: no session\n"
            "Error: Error getting base dir\n\nCaused by:\n    Session directory is accessible by group or others\n\n"
            "Stack backtrace:\n   0: anyhow::error::msg\n")
-    out = relay.mod.condense(raw)
+    out = relay.pkg.passcli.condense(raw)
     assert out == "Error: Error getting base dir | Caused by: | Session directory is accessible by group or others"
-    assert relay.mod.CliError(out).short == "Session directory is accessible by group or others"
-    assert relay.mod.CliError("Error: x | Caused by: | 4: non-existent session").short == "non-existent session"
+    assert relay.pkg.errors.CliError(out).short == "Session directory is accessible by group or others"
+    assert relay.pkg.errors.CliError("Error: x | Caused by: | 4: non-existent session").short == "non-existent session"
 
 
 def test_access_log_hides_successful_probes(mock_env, tmp_path):
@@ -372,7 +372,7 @@ def test_access_log_hides_successful_probes(mock_env, tmp_path):
         return logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
                                  ("1.2.3.4:5", "GET", "/ready", "1.1", status), None)
 
-    access_filter = load_app()._ProbeAccessFilter()
+    access_filter = load_app().main._ProbeAccessFilter()
     assert not access_filter.filter(probe(200)) and access_filter.filter(probe(503))  # a failed probe still logs
 
 
@@ -438,13 +438,13 @@ def real_env(tmp_path, monkeypatch):
 
 @NEEDS_REAL
 def test_real_binary_refuses_loose_session_dir_until_relay_fixes_it(real_env):
-    mod = load_app()
-    with pytest.raises(mod.CliError, match="accessible by group or others"):
-        mod.pass_cli(["info"])
-    mod.prepare_session_dir()
+    pkg = load_app()
+    with pytest.raises(pkg.errors.CliError, match="accessible by group or others"):
+        pkg.passcli.run(["info"])
+    pkg.session.prepare_dir()
     assert stat.S_IMODE((real_env / ".session").stat().st_mode) == 0o2700  # setgid kept, group/other cleared
-    with pytest.raises(mod.CliError, match=NO_SESSION):                    # past the directory check now
-        mod.pass_cli(["info"])
+    with pytest.raises(pkg.errors.CliError, match=NO_SESSION):             # past the directory check now
+        pkg.passcli.run(["info"])
 
 
 @NEEDS_REAL
@@ -455,10 +455,10 @@ def test_real_binary_refuses_loose_session_dir_until_relay_fixes_it(real_env):
 ])
 def test_real_binary_accepts_relay_argv(real_env, args):
     """pass-cli parses every argument the relay passes, and stops only for want of a session."""
-    mod = load_app()
-    mod.prepare_session_dir()
-    with pytest.raises(mod.CliError, match=NO_SESSION):
-        mod.pass_cli_json(args, "test")
+    pkg = load_app()
+    pkg.session.prepare_dir()
+    with pytest.raises(pkg.errors.CliError, match=NO_SESSION):
+        pkg.passcli.run_json(args, "test")
 
 
 @NEEDS_REAL
