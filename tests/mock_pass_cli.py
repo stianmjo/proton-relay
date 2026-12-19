@@ -9,8 +9,9 @@ Error strings are copied from pass-cli source / observed from the real binary.
 This mock only proves the relay handles *vault.json*. When pass-cli changes its JSON, vault.json must be
 updated by hand; test_vault_reviewed_for_pinned_pass_cli forces that review on every version bump.
 
-Session race model: Proton refresh tokens rotate, so two pass-cli processes on one session at once
-clobber each other. Any overlapping invocation is recorded, invalidates the session and fails.
+Session race model: Proton refresh tokens rotate, so before 2.8.1 two pass-cli processes on one session at
+once clobbered each other (2.8.1+ coordinates them with a lock file). The mock keeps the strict model so any
+overlap the relay causes still shows up: an overlapping invocation is recorded, invalidates the session and fails.
 
 Control files in $MOCK_DIR:
   session       exists => logged in
@@ -134,7 +135,10 @@ def item_list(argv):
         if flag("unknown_keys"):
             summary["future_field"] = {"nested": [1, 2]}
         out.append(summary)
-    result = {"items": out}
+    # pass-cli also lists the vault's folders here, in its FolderInfo shape (not `folder list`'s). Unused by the relay.
+    folders = [{"folder_id": f["id"], "folder_name": f["content"]["name"], "parent_id": f.get("parent_folder_id")}
+               for f in vault()["folders"]]
+    result = {"items": out, "folders": folders}
     if flag("unknown_keys"):
         result["future_field"] = "x"
     print(json.dumps(result, indent=2))

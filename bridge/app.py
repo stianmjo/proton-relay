@@ -11,8 +11,9 @@ Targets pass-cli 2.8.x (folder support needs 2.5+). Upstream behaviour relied on
   * `item list --output json` prints metadata only (id, title, folder_id, item_type, state), never secrets.
   * `folder list --output json` prints [{id, parent_folder_id, content: {name}}].
   * 2.4.0+ refuses a session dir that is a symlink or has group/other permission bits.
-  * Proton refresh tokens rotate: concurrent pass-cli processes on one session sign each other out,
-    so all pass-cli calls are serialized.
+  * Proton refresh tokens rotate. Before 2.8.1 concurrent pass-cli processes on one session signed each other
+    out; 2.8.1+ coordinates them with a lock file (session.lock). All pass-cli calls are still serialized
+    here, so a broken session gets exactly one re-login and waits stay bounded by LOCK_WAIT.
   * Field lookup mirrors pass-cli's own Item::get_field() (pass/src/domain/models/item/field.rs).
 """
 
