@@ -1,3 +1,4 @@
+# proton-relay and its Service. Set PROTON_PASS_VAULT to your vault's name, then apply.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,10 +18,10 @@ spec:
       labels:
         app: proton-relay
     spec:
-      automountServiceAccountToken: false   # relay never talks to the Kubernetes API
+      automountServiceAccountToken: false   # the relay never talks to the Kubernetes API
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000          # matches the image's USER 1000:1000
+        runAsUser: 1000                     # the user the image runs as
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
@@ -31,15 +32,15 @@ spec:
             - containerPort: 8080
           env:
             - name: PROTON_PASS_VAULT
-              value: "Kubernetes"          # your vault name
-            - name: PROTON_PASS_SESSION_DIR     # disposable: relay logs out + in on every start
+              value: "Kubernetes"           # your vault's name
+            - name: PROTON_PASS_SESSION_DIR # the relay logs in afresh on every start, so this can be temporary
               value: "/session"
           envFrom:
             - secretRef:
-                name: proton-relay
+                name: proton-relay          # the Secret from setup step 2
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true   # verified: relay writes only to /session
+            readOnlyRootFilesystem: true    # the relay writes only to /session and /tmp
             capabilities:
               drop: ["ALL"]
           volumeMounts:
@@ -49,13 +50,13 @@ spec:
               mountPath: /tmp
           livenessProbe:
             httpGet:
-              path: /health          # process alive
+              path: /health                 # the process is running
               port: 8080
             initialDelaySeconds: 15
             periodSeconds: 30
           readinessProbe:
             httpGet:
-              path: /ready           # ready once the startup login succeeded
+              path: /ready                  # the login to Proton at startup worked
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 10
@@ -70,7 +71,7 @@ spec:
         - name: session
           emptyDir:
             sizeLimit: 64Mi
-        - name: tmp                        # safety net for Python/pass-cli temp files
+        - name: tmp
           emptyDir:
             sizeLimit: 16Mi
 ---
@@ -83,6 +84,6 @@ spec:
   selector:
     app: proton-relay
   ports:
-    - name: http                     # named: required once the optional health port (8081) is added
+    - name: http                            # named, so the optional health port can be added next to it
       port: 80
       targetPort: 8080

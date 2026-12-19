@@ -54,17 +54,24 @@
           "note": "",
           "item_uuid": "uuid-item_12",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_12",
-              "password": "auth-db-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_12"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "auth-db-pg-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -88,17 +95,24 @@
           "note": "",
           "item_uuid": "uuid-item_10",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_10",
-              "password": "auth-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_10"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "auth-pg-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -194,36 +208,6 @@
     },
     {
       "item": {
-        "id": "item_6",
-        "share_id": "share_homelab",
-        "vault_id": "vault_homelab",
-        "content": {
-          "title": "home-wifi",
-          "note": "",
-          "item_uuid": "uuid-6",
-          "content": {
-            "Wifi": {
-              "ssid": "nebula",
-              "password": "wifi-pw",
-              "security": "UnspecifiedWifiSecurity",
-              "sections": []
-            }
-          },
-          "extra_fields": [],
-          "platform_specific": null,
-          "custom_icon": null
-        },
-        "state": "Active",
-        "flags": [],
-        "create_time": "2026-09-21T14:13:20",
-        "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": null,
-        "pinned": false
-      },
-      "attachments": []
-    },
-    {
-      "item": {
         "id": "item_4",
         "share_id": "share_homelab",
         "vault_id": "vault_homelab",
@@ -257,17 +241,24 @@
           "note": "",
           "item_uuid": "uuid-item_11",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_11",
-              "password": "media-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_11"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "media-pg-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -287,28 +278,21 @@
         "share_id": "share_homelab",
         "vault_id": "vault_homelab",
         "content": {
-          "title": "shadowed",
+          "title": "web-login",
           "note": "",
           "item_uuid": "uuid-2",
           "content": {
             "Login": {
               "email": "",
               "username": "svc",
-              "password": "real-login-pw",
+              "password": "web-login-PASSWORD",
               "urls": [],
               "totp_uri": "",
               "passkeys": [],
               "autofill_urls": []
             }
           },
-          "extra_fields": [
-            {
-              "name": "Password",
-              "content": {
-                "Hidden": "extra-field-wins"
-              }
-            }
-          ],
+          "extra_fields": [],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -331,17 +315,24 @@
           "note": "",
           "item_uuid": "uuid-item_15",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_15",
-              "password": "trashed-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_15"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "trashed-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -364,29 +355,23 @@
           "note": "Proton SMTP submission token",
           "item_uuid": "uuid-1",
           "content": {
-            "Login": {
-              "email": "noreply@nebulahvelvet.no",
-              "username": "noreply@nebulahvelvet.no",
-              "password": "login-password-VALUE",
-              "urls": [
-                "https://smtp.protonmail.ch",
-                "https://account.proton.me"
-              ],
-              "totp_uri": "otpauth://totp/smtp?secret=JBSWY3DPEHPK3PXP",
-              "passkeys": [],
-              "autofill_urls": [
-                {
-                  "url": "https://smtp.protonmail.ch",
-                  "mode": "Default"
-                },
-                {
-                  "url": "https://account.proton.me",
-                  "mode": "Default"
-                }
-              ]
+            "Custom": {
+              "sections": []
             }
           },
           "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "noreply@nebulahvelvet.no"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "login-password-VALUE"
+              }
+            },
             {
               "name": "api_key",
               "content": {
@@ -440,17 +425,24 @@
           "note": "",
           "item_uuid": "uuid-item_13",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_13",
-              "password": "twin-a-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_13"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "twin-a-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
@@ -473,17 +465,24 @@
           "note": "",
           "item_uuid": "uuid-item_14",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_14",
-              "password": "twin-b-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": [],
-              "autofill_urls": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": [],
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_14"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "twin-b-PASSWORD"
+              }
+            }
+          ],
           "platform_specific": null,
           "custom_icon": null
         },
