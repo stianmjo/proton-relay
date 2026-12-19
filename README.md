@@ -182,7 +182,7 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 | `BRIDGE_TOKEN` | required | Shared password between ESO and the relay |
 | `PASS_CLI_TIMEOUT_SECONDS` | `60` | Max time for one pass-cli call |
 | `LOCK_WAIT_SECONDS` | `90` | Max time a request waits in line before `503` |
-| `LOGIN_BACKOFF_SECONDS` | `300` | Wait after a failed login before trying again |
+| `LOGIN_BACKOFF_SECONDS` | `900` | Wait after a failed login before trying again (Proton can refuse logins for about 15 minutes) |
 | `LOG_LEVEL` | `INFO` | `DEBUG` adds pass-cli error details |
 
 </details>
