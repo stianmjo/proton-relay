@@ -182,13 +182,11 @@ def test_titles_never_reach_argv(relay, title):
     ("web-login", "password", "web-login-PASSWORD"),
     ("just-a-note", "note", "multi\nline\nnote"),
 ])
-def test_only_custom_items_are_served(relay_factory, monkeypatch, caplog, title, field, secret):
-    monkeypatch.setenv("CACHE_TTL_SECONDS", "300")
-    r = relay_factory()
-    resp = r.c.get(url(f"{title}/{field}"), headers=AUTH)
+def test_only_custom_items_are_served(relay, caplog, title, field, secret):
+    resp = relay.c.get(url(f"{title}/{field}"), headers=AUTH)
     assert resp.status_code == 403 and "Only Custom items" in resp.json()["detail"]
-    assert r.c.get(url(title, "fields"), headers=AUTH).status_code == 403
-    assert calls(r.env, "item view") == [] and not r.pkg.lookup._cache  # refused from metadata, never read
+    assert relay.c.get(url(title, "fields"), headers=AUTH).status_code == 403
+    assert calls(relay.env, "item view") == []  # refused from metadata, never read
     assert secret not in resp.text and secret not in caplog.text
 
 
@@ -274,7 +272,7 @@ def test_timeout_is_504_and_frees_the_lock(relay_factory, monkeypatch):
     assert r.c.get(url("smtp-relay/password"), headers=AUTH).status_code == 200
 
 
-# ── 6. Agent reason and cache ─────────────────────────────────────────────────
+# ── 6. Agent reason and fresh reads ───────────────────────────────────────────
 
 def test_agent_reason_on_data_calls_only(relay):
     relay.c.get(url("authentik/postgres/password"), headers=AUTH)
@@ -292,15 +290,13 @@ def test_operator_agent_reason_wins(relay_factory, monkeypatch):
     assert r.env.calls()[-1]["reason"] == "ops-defined reason"
 
 
-@pytest.mark.parametrize("ttl,reads", [("60", 2), ("0", 5)])
-def test_cache(relay_factory, monkeypatch, ttl, reads):
-    """Cached per key: four fields of one key cost one read, and id:item_1 is a second key for the same item."""
-    monkeypatch.setenv("CACHE_TTL_SECONDS", ttl)
+def test_every_request_reads_fresh(relay_factory, monkeypatch):
+    """The relay keeps no copy of an item, so a change in Proton Pass shows up on the very next request."""
+    monkeypatch.setenv("CACHE_TTL_SECONDS", "300")  # left over from 4.0.0: ignored
     r = relay_factory()
-    for field in ("password", "username", "api_key", "region"):
-        assert r.c.get(url(f"smtp-relay/{field}"), headers=AUTH).status_code == 200
-    assert r.c.get(url("id:item_1", "fields"), headers=AUTH).status_code == 200
-    assert len(calls(r.env, "item list")) == len(calls(r.env, "item view")) == reads
+    assert r.c.get(url("smtp-relay/password"), headers=AUTH).json() == {"value": "login-password-VALUE"}
+    r.env.vault_file.write_text(r.env.vault_file.read_text().replace("login-password-VALUE", "rotated-VALUE"))
+    assert r.c.get(url("smtp-relay/password"), headers=AUTH).json() == {"value": "rotated-VALUE"}
 
 
 # ── 7. Logs ───────────────────────────────────────────────────────────────────

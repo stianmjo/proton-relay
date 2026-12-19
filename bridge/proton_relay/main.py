@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import keys, lookup, session
-from .config import BRIDGE_TOKEN, CACHE_TTL, VAULT
+from .config import BRIDGE_TOKEN, VAULT
 from .fields import get_field, item_fields
 
 log = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
         if failed := session.login():
             log.error("Login to Proton Pass failed: %s — exiting", failed)
             sys.exit(1)
-    log.info("proton-relay ready | vault=%s | cache_ttl=%ss", VAULT, CACHE_TTL)
+    log.info("proton-relay ready | vault=%s", VAULT)
     yield
 
 

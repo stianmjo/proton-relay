@@ -26,11 +26,11 @@ _require("PROTON_PASS_PERSONAL_ACCESS_TOKEN")  # pass-cli reads it from the envi
 VAULT = _require("PROTON_PASS_VAULT")
 BRIDGE_TOKEN = _require("BRIDGE_TOKEN").encode()
 
-CACHE_TTL = float(os.environ.get("CACHE_TTL_SECONDS", "60"))           # 0 disables the cache
 CLI_TIMEOUT = float(os.environ.get("PASS_CLI_TIMEOUT_SECONDS", "60"))  # per pass-cli call
 LOCK_WAIT = float(os.environ.get("LOCK_WAIT_SECONDS", "90"))           # max wait for a turn at pass-cli
-# Repeated logins trip Proton's rate limit (API code 2028), so a failed login blocks the next one this long.
-LOGIN_BACKOFF = float(os.environ.get("LOGIN_BACKOFF_SECONDS", "300"))
+# Repeated logins trip Proton's rate limit (API code 2028), which has been seen to last 12-15 minutes,
+# so a failed login blocks the next one this long.
+LOGIN_BACKOFF = float(os.environ.get("LOGIN_BACKOFF_SECONDS", "900"))
 
 # pass-cli's data directory, found the way pass-cli finds it on Linux.
 _data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
