@@ -24,13 +24,13 @@ flowchart LR
     B -- "writes" --> E["Kubernetes<br/>Secret"]
 ```
 
-You write an `ExternalSecret` that names a Proton Pass item and field. External Secrets Operator (ESO) asks proton-relay for the value, and proton-relay reads it from your vault with Proton's official `pass-cli`, using a read-only access token.
+You keep your secrets in a Proton Pass vault as **Custom items**, with one field for each value. In your cluster, an `ExternalSecret` names the item and the fields you need. External Secrets Operator (ESO) asks proton-relay for each value, proton-relay reads it from your vault with Proton's official `pass-cli`, and ESO saves it as a normal Kubernetes Secret. The relay can only read, and only from the one vault you give it.
 
 ## Before you start
 
 - A Proton Pass plan that includes CLI access
 - A Kubernetes cluster with [External Secrets Operator](https://external-secrets.io/latest/introduction/getting-started/) installed
-- [`pass-cli`](https://github.com/protonpass/pass-cli) on your machine, logged in to your account. You only need it to create the token in step 1. The relay brings its own.
+- [`pass-cli`](https://github.com/protonpass/pass-cli) on your own computer, logged in to your account. You only need it to create the token in step 1. The relay brings its own.
 
 ## Setup
 
@@ -57,7 +57,7 @@ unset PAT
 kubectl label secret proton-relay -n external-secrets external-secrets.io/type=webhook
 ```
 
-`BRIDGE_TOKEN` is a random password that ESO uses to talk to the relay.
+`BRIDGE_TOKEN` is a random password that ESO uses to talk to the relay. The label allows ESO to use this Secret in the secret store from step 3.
 
 ### 3. Deploy the relay
 
@@ -70,9 +70,15 @@ kubectl logs -n external-secrets deploy/proton-relay
 
 The log should show `proton-relay ready | vault=Kubernetes`.
 
-### 4. Sync your first secret
+### 4. Add a secret to the vault
 
-Point an `ExternalSecret` at the `proton-relay` store. The key is the item's folder path, its title and the field:
+In Proton Pass, create a **Custom item** in your vault, for example `postgres` in a folder called `my-app`. Give it a field for each value your app needs, such as `username` and `password`, and use hidden fields for anything secret. You choose the field names.
+
+The relay only reads Custom items. It refuses every other kind of item.
+
+### 5. Sync it into Kubernetes
+
+Point an `ExternalSecret` at the `proton-relay` store. Each key is the item's folder, its name and the field:
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -97,23 +103,24 @@ spec:
 kubectl get externalsecret postgres -n my-app     # STATUS should be SecretSynced
 ```
 
-More examples are in [`deploy/externalsecret.yaml.example`](deploy/externalsecret.yaml.example).
+More examples are in [`deploy/externalsecret.yaml`](deploy/externalsecret.yaml).
 
 ## Writing keys
 
 | Key | Reads |
 |---|---|
-| `postgres/password` | item `postgres` at the root of the vault |
-| `my-app/postgres/password` | item `postgres` in folder `my-app` |
-| `my-app/db/postgres/password` | item `postgres` in subfolder `my-app/db` |
-| `cloudflare/API.token` | field `token` in section `API` |
-| `id:<ItemID>/password` | the item with that ID, in any folder |
+| `postgres/password` | field `password` of item `postgres` at the root of the vault |
+| `my-app/postgres/password` | field `password` of item `postgres` in folder `my-app` |
+| `my-app/db/postgres/password` | field `password` of item `postgres` in subfolder `my-app/db` |
+| `cloudflare/API.token` | field `token` in section `API` of item `cloudflare` |
+| `id:<ItemID>/password` | field `password` of the item with that ID, in any folder |
 
-- Fields inside a custom section of an item are written `Section.field`.
-- Item and folder names must match exactly. Field names ignore case.
-- Avoid `/` in item and folder names, and spaces in any name: the key becomes part of a URL.
-- Login, Note and Custom items are served, and SSH keys if you turn them on (see Configuration). Credit cards, Wi-Fi and identities never are.
-- If two items or folders share a name in the same place, the relay refuses to guess. Rename one, or use `id:`.
+- Item and folder names must match exactly. Field names don't care about upper or lower case.
+- A field inside a section is written `Section.field`. The field name alone also works, and finds the first field with that name.
+- The item's name and note can be read as the fields `title` and `note`.
+- A two-factor (TOTP) field gives its `otpauth://` setup link, not a one-time code.
+- Avoid `/` in item and folder names, and spaces in any name: the key becomes part of a web address.
+- If two items or folders have the same name in the same place, the relay refuses to guess. Rename one, or use `id:`.
 
 > [!TIP]
 > To see an item's ID and field names:
@@ -124,7 +131,9 @@ More examples are in [`deploy/externalsecret.yaml.example`](deploy/externalsecre
 > ```
 > This doesn't work after the network lockdown below, which only lets ESO reach the relay.
 
-## Renewing the token
+## Keeping it running
+
+### Renew the token
 
 The PAT expires after the time you chose in step 1. Renew it a couple of weeks before that:
 
@@ -137,19 +146,27 @@ unset PAT
 kubectl rollout restart deploy/proton-relay -n external-secrets
 ```
 
+### Update the relay
+
+New versions are listed on the [releases page](https://github.com/stianmjo/proton-relay/releases). Read the release notes first: a new major version, such as 4.0.0 after 3.x, can need changes on your side. Then set the new version in the `image:` line of `deploy/deployment.yaml` and apply it again:
+
+```sh
+kubectl apply -f deploy/deployment.yaml
+```
+
 ## Optional: health checks and network lockdown
 
 > [!WARNING]
 > Port 8080 also serves secrets. Don't point an uptime monitor at it.
 
-To monitor the relay safely, add a health-only sidecar on port 8081 and restrict who can reach which port:
+To monitor the relay safely, add a health-only sidecar on port 8081 and limit who can reach which port:
 
-1. Add the sidecar container, its volumes and the `8081` Service port to `deploy/deployment.yaml`. The comments at the top of [`deploy/health-proxy.yaml.example`](deploy/health-proxy.yaml.example) have the exact blocks.
-2. In [`deploy/networkpolicy.yaml.example`](deploy/networkpolicy.yaml.example), set your monitor's namespace and labels.
+1. Add the sidecar container, its volumes and the `8081` Service port to `deploy/deployment.yaml`. The comments at the top of [`deploy/health-proxy.yaml`](deploy/health-proxy.yaml) have the exact blocks.
+2. In [`deploy/networkpolicy.yaml`](deploy/networkpolicy.yaml), set your monitor's namespace and label.
 3. Apply everything:
 
    ```sh
-   kubectl apply -f deploy/health-proxy.yaml.example -f deploy/networkpolicy.yaml.example -f deploy/deployment.yaml
+   kubectl apply -f deploy/health-proxy.yaml -f deploy/networkpolicy.yaml -f deploy/deployment.yaml
    ```
 
 Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO can reach port 8080, only your monitor can reach 8081, and the relay can only make DNS and HTTPS requests to the internet.
@@ -163,7 +180,6 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 | `PROTON_PASS_PERSONAL_ACCESS_TOKEN` | required | PAT with viewer access to the vault |
 | `PROTON_PASS_VAULT` | required | Vault name |
 | `BRIDGE_TOKEN` | required | Shared password between ESO and the relay |
-| `ALLOWED_ITEM_TYPES` | `Login,Note,Custom` | Add `SshKey` to serve SSH keys |
 | `CACHE_TTL_SECONDS` | `60` | How long a value is cached, `0` turns caching off |
 | `PASS_CLI_TIMEOUT_SECONDS` | `60` | Max time for one pass-cli call |
 | `LOCK_WAIT_SECONDS` | `90` | Max time a request waits in line before `503` |
@@ -176,20 +192,20 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 <summary><b>API and status codes</b></summary>
 <br>
 
-| Endpoint | Auth | Returns |
+| Endpoint | Needs `BRIDGE_TOKEN` | Returns |
 |---|---|---|
-| `GET /health` | none | `200` while the process is running |
-| `GET /ready` | none | `200` once the startup login has succeeded |
-| `GET /secret/<key>` | bearer | `{"value": "..."}` |
-| `GET /fields/<item key>` | bearer | the item's ID, type and field names, never values |
+| `GET /health` | no | `200` while the process is running |
+| `GET /ready` | no | `200` once the startup login has succeeded |
+| `GET /secret/<key>` | yes | `{"value": "..."}` |
+| `GET /fields/<item key>` | yes | the item's ID and field names, never values |
 
 | Code | Meaning |
 |---|---|
 | `400` | malformed key |
 | `401` | wrong `BRIDGE_TOKEN` |
-| `403` | no token sent, or item type not served |
+| `403` | no token sent, or the item isn't a Custom item |
 | `404` | item, folder or field not found |
-| `409` | ambiguous key, two items or folders share the name |
+| `409` | ambiguous key: two items or folders share the name |
 | `500` | `PROTON_PASS_VAULT` doesn't match a vault the token can read |
 | `502` | pass-cli error |
 | `503` | can't log in to Proton, or too busy |
@@ -203,6 +219,7 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 
 - **Pod exits at startup with `Login to Proton Pass failed`.** Check that the PAT is correct and not expired, and that your plan includes CLI access.
 - **`Configured vault not found`.** `PROTON_PASS_VAULT` must match the vault name exactly, and the PAT must have access to it.
+- **`403` for a key.** The item isn't a Custom item. Create a Custom item with the same fields and point the key at it.
 - **`409` for a key.** Two items or folders have the same name in the same place. Rename one, or use `id:<ItemID>`.
 - **More detail.** Set `LOG_LEVEL=DEBUG` to log pass-cli's error messages.
 

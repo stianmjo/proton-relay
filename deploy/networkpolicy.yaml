@@ -1,10 +1,9 @@
-# NetworkPolicies for proton-relay in the external-secrets namespace.
-# Only the ESO controller reaches the secret API (8080); the monitor only reaches
-# the health sidecar (8081, see health-proxy.yaml.example). Egress: DNS and HTTPS
-# to the internet. Change the monitor's namespace/labels (uptime-kuma here) to yours.
+# Optional network lockdown. Only External Secrets Operator can reach the secrets (port 8080), only your
+# monitor can reach the health sidecar (port 8081, see health-proxy.yaml), and the relay itself can only
+# reach DNS and HTTPS on the internet. Set your monitor's namespace and label below, then apply.
 #
-# If the namespace has a default-deny + allow-same-namespace pair, exclude the
-# relay from the latter so other pods in the namespace can't reach 8080:
+# If the namespace already lets all its pods talk to each other, leave the relay out of that rule,
+# or every pod in the namespace can still reach port 8080:
 #
 #   podSelector:
 #     matchExpressions:
@@ -31,10 +30,10 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: uptime-kuma
+              kubernetes.io/metadata.name: uptime-kuma   # your monitor's namespace
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: uptime-kuma
+              app.kubernetes.io/name: uptime-kuma        # your monitor's pod label
       ports:
         - protocol: TCP
           port: 8081
@@ -66,12 +65,12 @@ spec:
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8       # LAN, HOMELAB, other VLANs, nodes, pods, services
+            except:                # private networks: your LAN, nodes, pods and services
+              - 10.0.0.0/8
               - 172.16.0.0/12
               - 192.168.0.0/16
-              - 100.64.0.0/10    # CGNAT (Tailscale and the like)
-              - 169.254.0.0/16   # link-local
+              - 100.64.0.0/10      # CGNAT, e.g. Tailscale
+              - 169.254.0.0/16     # link-local
       ports:
         - protocol: TCP
           port: 443

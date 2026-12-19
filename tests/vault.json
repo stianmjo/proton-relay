@@ -1,6 +1,6 @@
 {
   "_comment": "Mock vault for tests/mock_pass_cli.py. folders = `pass-cli folder list --output json`; each items[] entry = `pass-cli item view --output json` for one item. Keep in step with pass_cli_version (see the drift-guard test).",
-  "pass_cli_version": "2.8.0",
+  "pass_cli_version": "2.8.1",
   "folders": [
     {
       "id": "folder_auth",
@@ -54,23 +54,34 @@
           "note": "",
           "item_uuid": "uuid-item_12",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_12",
-              "password": "auth-db-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_12"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "auth-db-pg-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
         "last_use_time": "2026-11-28T07:15:42",
-        "folder_id": "folder_db"
+        "folder_id": "folder_db",
+        "pinned": false
       },
       "attachments": []
     },
@@ -84,23 +95,34 @@
           "note": "",
           "item_uuid": "uuid-item_10",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_10",
-              "password": "auth-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_10"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "auth-pg-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
         "last_use_time": null,
-        "folder_id": "folder_auth"
+        "folder_id": "folder_auth",
+        "pinned": false
       },
       "attachments": []
     },
@@ -171,40 +193,16 @@
                 "Text": "prod"
               }
             }
-          ]
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": "2026-11-28T07:15:42"
-      },
-      "attachments": []
-    },
-    {
-      "item": {
-        "id": "item_6",
-        "share_id": "share_homelab",
-        "vault_id": "vault_homelab",
-        "content": {
-          "title": "home-wifi",
-          "note": "",
-          "item_uuid": "uuid-6",
-          "content": {
-            "Wifi": {
-              "ssid": "nebula",
-              "password": "wifi-pw",
-              "security": "UnspecifiedWifiSecurity",
-              "sections": []
-            }
-          },
-          "extra_fields": []
-        },
-        "state": "Active",
-        "flags": [],
-        "create_time": "2026-09-21T14:13:20",
-        "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": null
+        "last_use_time": "2026-11-28T07:15:42",
+        "pinned": true
       },
       "attachments": []
     },
@@ -220,13 +218,16 @@
           "content": {
             "Note": null
           },
-          "extra_fields": []
+          "extra_fields": [],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": "2026-11-28T07:15:42"
+        "last_use_time": "2026-11-28T07:15:42",
+        "pinned": false
       },
       "attachments": []
     },
@@ -240,23 +241,34 @@
           "note": "",
           "item_uuid": "uuid-item_11",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_11",
-              "password": "media-pg-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_11"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "media-pg-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
         "last_use_time": null,
-        "folder_id": "folder_media"
+        "folder_id": "folder_media",
+        "pinned": false
       },
       "attachments": []
     },
@@ -266,33 +278,30 @@
         "share_id": "share_homelab",
         "vault_id": "vault_homelab",
         "content": {
-          "title": "shadowed",
+          "title": "web-login",
           "note": "",
           "item_uuid": "uuid-2",
           "content": {
             "Login": {
               "email": "",
               "username": "svc",
-              "password": "real-login-pw",
+              "password": "web-login-PASSWORD",
               "urls": [],
               "totp_uri": "",
-              "passkeys": []
+              "passkeys": [],
+              "autofill_urls": []
             }
           },
-          "extra_fields": [
-            {
-              "name": "Password",
-              "content": {
-                "Hidden": "extra-field-wins"
-              }
-            }
-          ]
+          "extra_fields": [],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": "2026-11-28T07:15:42"
+        "last_use_time": "2026-11-28T07:15:42",
+        "pinned": false
       },
       "attachments": []
     },
@@ -306,22 +315,33 @@
           "note": "",
           "item_uuid": "uuid-item_15",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_15",
-              "password": "trashed-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_15"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "trashed-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Trashed",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": null
+        "last_use_time": null,
+        "pinned": false
       },
       "attachments": []
     },
@@ -335,19 +355,23 @@
           "note": "Proton SMTP submission token",
           "item_uuid": "uuid-1",
           "content": {
-            "Login": {
-              "email": "noreply@nebulahvelvet.no",
-              "username": "noreply@nebulahvelvet.no",
-              "password": "login-password-VALUE",
-              "urls": [
-                "https://smtp.protonmail.ch",
-                "https://account.proton.me"
-              ],
-              "totp_uri": "otpauth://totp/smtp?secret=JBSWY3DPEHPK3PXP",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
           "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "noreply@nebulahvelvet.no"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "login-password-VALUE"
+              }
+            },
             {
               "name": "api_key",
               "content": {
@@ -378,13 +402,16 @@
                 "Hidden": ""
               }
             }
-          ]
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": "2026-11-28T07:15:42"
+        "last_use_time": "2026-11-28T07:15:42",
+        "pinned": false
       },
       "attachments": []
     },
@@ -398,22 +425,33 @@
           "note": "",
           "item_uuid": "uuid-item_13",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_13",
-              "password": "twin-a-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_13"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "twin-a-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": null
+        "last_use_time": null,
+        "pinned": false
       },
       "attachments": []
     },
@@ -427,22 +465,33 @@
           "note": "",
           "item_uuid": "uuid-item_14",
           "content": {
-            "Login": {
-              "email": "",
-              "username": "user-item_14",
-              "password": "twin-b-PASSWORD",
-              "urls": [],
-              "totp_uri": "",
-              "passkeys": []
+            "Custom": {
+              "sections": []
             }
           },
-          "extra_fields": []
+          "extra_fields": [
+            {
+              "name": "username",
+              "content": {
+                "Text": "user-item_14"
+              }
+            },
+            {
+              "name": "password",
+              "content": {
+                "Hidden": "twin-b-PASSWORD"
+              }
+            }
+          ],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": "2026-11-28T07:15:42"
+        "last_use_time": "2026-11-28T07:15:42",
+        "pinned": false
       },
       "attachments": []
     },
@@ -465,13 +514,16 @@
               "pin": "0000"
             }
           },
-          "extra_fields": []
+          "extra_fields": [],
+          "platform_specific": null,
+          "custom_icon": null
         },
         "state": "Active",
         "flags": [],
         "create_time": "2026-09-21T14:13:20",
         "modify_time": "2026-09-21T14:13:20",
-        "last_use_time": null
+        "last_use_time": null,
+        "pinned": false
       },
       "attachments": []
     }
