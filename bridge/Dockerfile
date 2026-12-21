@@ -1,8 +1,8 @@
 FROM python:3.12-slim
 
 # Install pass-cli via direct binary download
-ENV PASS_CLI_VERSION=2.8.1
-ENV PASS_CLI_HASH=d7589cee24326cb8cf839636e979afcfcbbe6518ac6c8d5d903ec613104b1bfe
+ENV PASS_CLI_VERSION=2.8.2
+ENV PASS_CLI_HASH=c23dd5acb5acbc66a6a19741c2e3f36080e949c2e753e23ecf4ced95b8cbe555
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \
     rm -rf /var/lib/apt/lists/* && \
