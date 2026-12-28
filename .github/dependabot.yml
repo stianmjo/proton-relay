@@ -1,0 +1,26 @@
+# Weekly update PRs for the Python packages and the GitHub Actions. pass-cli has its own workflow.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /                  # requirements-dev.txt, which includes bridge/requirements.txt
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
