@@ -93,6 +93,7 @@ def test_health_port_serves_probes_only(mock_env, tmp_path):
         with httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=30) as c:
             assert c.get("/health").json() == {"status": "ok"} and c.get("/ready").status_code == 200
             assert c.get(url("smtp-relay/password")).status_code == 404
+            assert c.get(url("smtp-relay/password"), headers={"Host": "x/health?"}).status_code == 404  # faked path
             assert c.get(url("smtp-relay", "fields")).status_code == 404
         assert httpx.get(srv.url + url("smtp-relay/password"), headers=AUTH, timeout=30).status_code == 200
     finally:

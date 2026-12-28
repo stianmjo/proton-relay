@@ -51,7 +51,8 @@ bearer = HTTPBearer()
 @app.middleware("http")
 async def health_port_serves_probes_only(request: Request, call_next):
     """A monitor allowed onto HEALTH_PORT gets the probes there and never reaches the secrets."""
-    if request.scope["server"][1] == HEALTH_PORT and request.url.path not in ("/health", "/ready"):
+    # The routed path. request.url.path is rebuilt from the Host header, which a client can fake.
+    if request.scope["server"][1] == HEALTH_PORT and request.scope["path"] not in ("/health", "/ready"):
         return Response(status_code=404)
     return await call_next(request)
 
