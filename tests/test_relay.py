@@ -70,7 +70,7 @@ def test_startup_logs_in_fresh(relay):
 
 
 def test_bearer_token_required(relay):
-    assert relay.c.get(url("smtp-relay/password")).status_code in (401, 403)
+    assert relay.c.get(url("smtp-relay/password")).status_code == 401
     assert relay.c.get(url("smtp-relay/password"), headers={"Authorization": "Bearer nope"}).status_code == 401
     r = relay.c.get(url("smtp-relay/password"), headers=AUTH)
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"

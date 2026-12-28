@@ -243,8 +243,8 @@ Then only ESO can reach port 8080, only your monitor can reach 8081, and the rel
 | Code | Meaning |
 |---|---|
 | `400` | malformed key |
-| `401` | wrong `BRIDGE_TOKEN` |
-| `403` | no token sent, or the item isn't a Custom item |
+| `401` | no token sent, or the wrong `BRIDGE_TOKEN` |
+| `403` | the item isn't a Custom item |
 | `404` | item, folder or field not found |
 | `409` | ambiguous key: two items or folders share the name |
 | `500` | `PROTON_PASS_VAULT` doesn't match a vault the token can read |
