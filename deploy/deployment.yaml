@@ -27,14 +27,19 @@ spec:
           type: RuntimeDefault
       containers:
         - name: proton-relay
-          image: ghcr.io/stianmjo/proton-relay:4.0.1
+          image: ghcr.io/stianmjo/proton-relay:4.1.0
           ports:
-            - containerPort: 8080
+            - name: http
+              containerPort: 8080           # secrets, for External Secrets Operator
+            - name: health
+              containerPort: 8081           # /health and /ready only, for an uptime monitor
           env:
             - name: PROTON_PASS_VAULT
               value: "Kubernetes"           # your vault's name
             - name: PROTON_PASS_SESSION_DIR # the relay logs in afresh on every start, so this can be temporary
               value: "/session"
+            - name: HEALTH_PORT
+              value: "8081"
           envFrom:
             - secretRef:
                 name: proton-relay          # the Secret from setup step 2
@@ -84,6 +89,9 @@ spec:
   selector:
     app: proton-relay
   ports:
-    - name: http                            # named, so the optional health port can be added next to it
+    - name: http
       port: 80
       targetPort: 8080
+    - name: health
+      port: 8081
+      targetPort: 8081
