@@ -70,7 +70,7 @@ def test_startup_logs_in_fresh(relay):
 
 
 def test_bearer_token_required(relay):
-    assert relay.c.get(url("smtp-relay/password")).status_code in (401, 403)
+    assert relay.c.get(url("smtp-relay/password")).status_code == 401
     assert relay.c.get(url("smtp-relay/password"), headers={"Authorization": "Bearer nope"}).status_code == 401
     r = relay.c.get(url("smtp-relay/password"), headers=AUTH)
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
@@ -93,6 +93,7 @@ def test_health_port_serves_probes_only(mock_env, tmp_path):
         with httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=30) as c:
             assert c.get("/health").json() == {"status": "ok"} and c.get("/ready").status_code == 200
             assert c.get(url("smtp-relay/password")).status_code == 404
+            assert c.get(url("smtp-relay/password"), headers={"Host": "x/health?"}).status_code == 404  # faked path
             assert c.get(url("smtp-relay", "fields")).status_code == 404
         assert httpx.get(srv.url + url("smtp-relay/password"), headers=AUTH, timeout=30).status_code == 200
     finally:
