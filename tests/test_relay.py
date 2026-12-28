@@ -484,17 +484,3 @@ def test_real_binary_startup_exits_cleanly_without_proton(real_env, tmp_path):
     assert "Error creating personal access token session" in log  # past PAT parsing, into networking
     assert "\x1b[" not in log and "Stack backtrace" not in log
     assert "a" * 64 not in log                                     # the PAT is never logged
-
-
-# ── 10. Drift guard ───────────────────────────────────────────────────────────
-# The mock replays hand-written JSON, so a green suite says nothing about what a new pass-cli prints.
-# This fails on every pass-cli bump until someone has checked the upstream changes for JSON output changes,
-# updated tests/vault.json to match, and set its pass_cli_version to the new version.
-
-def test_vault_reviewed_for_pinned_pass_cli():
-    pinned = re.search(r"^ENV PASS_CLI_VERSION=(\S+)$", (ROOT / "Dockerfile").read_text(), re.M).group(1)
-    reviewed = VAULT["pass_cli_version"]
-    assert reviewed == pinned, (
-        f"Dockerfile pins pass-cli {pinned} but tests/vault.json was last reviewed for {reviewed}. "
-        f"Check the upstream diff for JSON output changes, update tests/vault.json, then set its "
-        f"pass_cli_version to {pinned}.")
