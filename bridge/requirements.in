@@ -1,0 +1,4 @@
+# The packages the relay uses. requirements.txt pins them and everything they pull in, with checksums:
+# regenerate it with the pip-compile command in its header.
+fastapi==0.169.1
+uvicorn==0.58.0

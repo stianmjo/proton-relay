@@ -38,7 +38,9 @@ jobs:
           pass-cli --version
 
       - name: Install Python dependencies
-        run: pip install -r requirements-dev.txt
+        run: |
+          pip install --require-hashes -r bridge/requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Run tests
         run: pytest tests -q -rs

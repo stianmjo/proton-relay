@@ -2,7 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: pip
-    directory: /                  # requirements-dev.txt, which includes bridge/requirements.txt
+    directories: ["/bridge", "/"]  # the image's packages (requirements.in, locked in requirements.txt), the test tools
     schedule:
       interval: weekly
       day: monday
