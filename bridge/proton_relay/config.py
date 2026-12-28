@@ -31,6 +31,8 @@ LOCK_WAIT = float(os.environ.get("LOCK_WAIT_SECONDS", "90"))           # max wai
 # Repeated logins trip Proton's rate limit (API code 2028), which has been seen to last 12-15 minutes,
 # so a failed login blocks the next one this long.
 LOGIN_BACKOFF = float(os.environ.get("LOGIN_BACKOFF_SECONDS", "900"))
+# A second port that answers /health and /ready and nothing else, for an uptime monitor. Off unless set.
+HEALTH_PORT = int(os.environ.get("HEALTH_PORT") or 0)
 
 # pass-cli's data directory, found the way pass-cli finds it on Linux.
 _data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")

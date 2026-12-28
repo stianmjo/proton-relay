@@ -14,7 +14,7 @@ from urllib.parse import quote
 import httpx
 import pytest
 
-from conftest import AUTH, HERE, REAL_BIN, ROOT, Server, load_app
+from conftest import AUTH, HERE, REAL_BIN, ROOT, Server, free_port, load_app
 
 VAULT = json.loads((HERE / "vault.json").read_text())        # what the mock pass-cli serves
 EXPECTED = json.loads((HERE / "expected.json").read_text())  # what pass-cli itself gives for cloudflare-api
@@ -82,6 +82,21 @@ def test_missing_env_exits_cleanly(mock_env, name):
     env = dict(os.environ, **{name: ""})
     p = subprocess.run([sys.executable, "-c", "import proton_relay.main"], cwd=ROOT, env=env, capture_output=True, text=True)
     assert p.returncode == 1 and name in p.stdout and "Traceback" not in p.stderr
+
+
+
+def test_health_port_serves_probes_only(mock_env, tmp_path):
+    port = free_port()
+    srv = Server(dict(os.environ, HEALTH_PORT=str(port)), tmp_path / "health.log")
+    try:
+        assert srv.wait_ready(), srv.stop()
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=30) as c:
+            assert c.get("/health").json() == {"status": "ok"} and c.get("/ready").status_code == 200
+            assert c.get(url("smtp-relay/password")).status_code == 404
+            assert c.get(url("smtp-relay", "fields")).status_code == 404
+        assert httpx.get(srv.url + url("smtp-relay/password"), headers=AUTH, timeout=30).status_code == 200
+    finally:
+        srv.stop()
 
 
 # ── 2. Fields ─────────────────────────────────────────────────────────────────
@@ -351,7 +366,7 @@ def test_stderr_condensed(relay):
 
 
 def test_access_log_hides_successful_probes(mock_env, tmp_path):
-    srv = Server(dict(os.environ), tmp_path / "access.log", log_level="info")
+    srv = Server(dict(os.environ), tmp_path / "access.log")
     try:
         assert srv.wait_ready(), srv.stop()
         with httpx.Client(base_url=srv.url, timeout=30) as c:

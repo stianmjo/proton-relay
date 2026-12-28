@@ -5,11 +5,11 @@ import logging
 import sys
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Response, Security
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import keys, lookup, session
-from .config import BRIDGE_TOKEN, VAULT
+from .config import BRIDGE_TOKEN, HEALTH_PORT, VAULT
 from .fields import get_field, item_fields
 
 log = logging.getLogger(__name__)
@@ -46,6 +46,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="proton-relay", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 bearer = HTTPBearer()
+
+
+@app.middleware("http")
+async def health_port_serves_probes_only(request: Request, call_next):
+    """A monitor allowed onto HEALTH_PORT gets the probes there and never reaches the secrets."""
+    if request.scope["server"][1] == HEALTH_PORT and request.url.path not in ("/health", "/ready"):
+        return Response(status_code=404)
+    return await call_next(request)
 
 
 def verify_token(creds: HTTPAuthorizationCredentials = Security(bearer)) -> None:

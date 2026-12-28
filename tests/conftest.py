@@ -1,4 +1,4 @@
-"""Fixtures: the mock pass-cli on PATH, the relay under a test client, and the relay under a real uvicorn."""
+"""Fixtures: the mock pass-cli on PATH, the relay under a test client, and the relay in its own process."""
 
 import importlib
 import json
@@ -101,18 +101,22 @@ def relay(relay_factory):
     return relay_factory()
 
 
-class Server:
-    """The relay under a real uvicorn process."""
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
-    def __init__(self, env, log_path, log_level="warning"):
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            self.port = s.getsockname()[1]
+
+class Server:
+    """The relay in its own process, started the way the image starts it."""
+
+    def __init__(self, env, log_path):
+        self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}"
         self.log_path = log_path
         self.log = open(log_path, "w")
         self.proc = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "proton_relay.main:app", "--port", str(self.port), "--log-level", log_level],
+            [sys.executable, "-c", f"from proton_relay.__main__ import serve; serve({self.port})"],
             cwd=ROOT, env=env, stdout=self.log, stderr=subprocess.STDOUT,
         )
 

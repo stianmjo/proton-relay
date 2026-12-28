@@ -159,17 +159,16 @@ kubectl apply -f deploy/deployment.yaml
 > [!WARNING]
 > Port 8080 also serves secrets. Don't point an uptime monitor at it.
 
-To monitor the relay safely, add a health-only sidecar on port 8081 and limit who can reach which port:
+Port 8081 answers `/health` and `/ready` and nothing else, so monitor `http://proton-relay.external-secrets.svc:8081/health`. To also limit who can reach which port:
 
-1. Add the sidecar container, its volumes and the `8081` Service port to `deploy/deployment.yaml`. The comments at the top of [`deploy/health-proxy.yaml`](deploy/health-proxy.yaml) have the exact blocks.
-2. In [`deploy/networkpolicy.yaml`](deploy/networkpolicy.yaml), set your monitor's namespace and label.
-3. Apply everything:
+1. In [`deploy/networkpolicy.yaml`](deploy/networkpolicy.yaml), set your monitor's namespace and label.
+2. Apply it:
 
    ```sh
-   kubectl apply -f deploy/health-proxy.yaml -f deploy/networkpolicy.yaml -f deploy/deployment.yaml
+   kubectl apply -f deploy/networkpolicy.yaml
    ```
 
-Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO can reach port 8080, only your monitor can reach 8081, and the relay can only make DNS and HTTPS requests to the internet.
+Then only ESO can reach port 8080, only your monitor can reach 8081, and the relay can only make DNS and HTTPS requests to the internet.
 
 <details>
 <summary><b>Configuration</b></summary>
@@ -183,6 +182,7 @@ Then monitor `http://proton-relay.external-secrets.svc:8081/health`. Only ESO ca
 | `PASS_CLI_TIMEOUT_SECONDS` | `60` | Max time for one pass-cli call |
 | `LOCK_WAIT_SECONDS` | `90` | Max time a request waits in line before `503` |
 | `LOGIN_BACKOFF_SECONDS` | `900` | Wait after a failed login before trying again (Proton can refuse logins for about 15 minutes) |
+| `HEALTH_PORT` | off | Also answer `/health` and `/ready`, and nothing else, on this port. `deploy/deployment.yaml` sets `8081` |
 | `LOG_LEVEL` | `INFO` | `DEBUG` adds pass-cli error details |
 
 </details>

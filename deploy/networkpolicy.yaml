@@ -1,6 +1,6 @@
 # Optional network lockdown. Only External Secrets Operator can reach the secrets (port 8080), only your
-# monitor can reach the health sidecar (port 8081, see health-proxy.yaml), and the relay itself can only
-# reach DNS and HTTPS on the internet. Set your monitor's namespace and label below, then apply.
+# monitor can reach the health port (8081), and the relay itself can only reach DNS and HTTPS on the
+# internet. Set your monitor's namespace and label below, then apply.
 #
 # If the namespace already lets all its pods talk to each other, leave the relay out of that rule,
 # or every pod in the namespace can still reach port 8080:
