@@ -2,8 +2,7 @@
 """
 Stand-in for pass-cli in the tests. It serves $MOCK_VAULT_FILE, a per-test copy of tests/vault.json:
 `folders` is the `folder list` output, and each `items` entry is the `item view` output for one item.
-Error messages are copied from the real pass-cli. vault.json is kept in step with pass-cli by hand:
-test_vault_reviewed_for_pinned_pass_cli fails on every pass-cli bump until someone has checked it.
+Error messages are copied from the real pass-cli.
 
 Like pass-cli before 2.8.1, two calls at once break the session: the later one is counted in `overlaps`,
 signs the session out and fails. That is how the tests notice the relay running pass-cli in parallel.
