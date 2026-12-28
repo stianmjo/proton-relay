@@ -1,6 +1,5 @@
 {
-  "_comment": "Mock vault for tests/mock_pass_cli.py. folders = `pass-cli folder list --output json`; each items[] entry = `pass-cli item view --output json` for one item. Keep in step with pass_cli_version (see the drift-guard test).",
-  "pass_cli_version": "2.8.1",
+  "_comment": "Mock vault for tests/mock_pass_cli.py. folders = `pass-cli folder list --output json`; each items[] entry = `pass-cli item view --output json` for one item.",
   "folders": [
     {
       "id": "folder_auth",

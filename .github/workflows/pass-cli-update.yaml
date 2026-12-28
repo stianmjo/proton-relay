@@ -79,6 +79,5 @@ jobs:
 
             Source: https://proton.me/download/pass-cli/versions.json
 
-            Tests fail until `tests/vault.json` is reviewed: check the upstream changes for JSON output
-            changes, update the mock data, then set `pass_cli_version` to the new version.
+            CI runs the tests against this pass-cli version.
           labels: dependencies
