@@ -2,7 +2,9 @@
 
 # proton-relay
 
-**Sync secrets from Proton Pass into Kubernetes with External Secrets Operator.**
+### Your secrets live in Proton Pass. Your cluster needs them. proton-relay carries them across.
+
+A small, read-only bridge between [Proton Pass](https://proton.me/pass) and [External Secrets Operator](https://external-secrets.io), so every Kubernetes Secret comes straight from your vault.
 
 [![Tests](https://github.com/stianmjo/proton-relay/actions/workflows/tests.yaml/badge.svg)](https://github.com/stianmjo/proton-relay/actions/workflows/tests.yaml)
 [![Release](https://img.shields.io/github/v/release/stianmjo/proton-relay?color=6D4AFF)](https://github.com/stianmjo/proton-relay/releases)
@@ -14,17 +16,31 @@
 > [!NOTE]
 > This project is maintained with help from AI coding tools, including code changes, pass-cli updates and Docker image releases. Every change is reviewed and approved by the maintainer before it is merged or published.
 
+## Why proton-relay
+
+- **Read-only, one vault.** The relay signs in with a viewer token for a single vault. It can't create, change or delete anything.
+- **Nothing kept.** Every value is read fresh from Proton Pass when it is asked for. The relay keeps no copy.
+- **Proton's own client.** Your vault is read with the official `pass-cli`, which comes built into the image.
+- **Locked down.** The example deployment runs it as non-root on a read-only filesystem with every capability dropped, and an optional NetworkPolicy lets only ESO reach the secrets.
+- **Your apps don't notice.** They get ordinary Kubernetes Secrets, kept in sync by ESO.
+
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["ExternalSecret"] --> B["External Secrets<br/>Operator"]
-    B -- "asks for a field" --> C["proton-relay"]
-    C -- "pass-cli" --> D[("Proton Pass<br/>vault")]
-    B -- "writes" --> E["Kubernetes<br/>Secret"]
+    ES["ExternalSecret"] --> ESO["External Secrets<br/>Operator"]
+    ESO -- "asks for a field" --> R["proton-relay"]
+    R -- "reads with pass-cli" --> V[("Proton Pass<br/>vault")]
+    ESO -- "writes" --> S["Kubernetes<br/>Secret"]
+    S --> A["your app"]
+
+    classDef proton fill:#6D4AFF,stroke:#4B2FD1,color:#fff
+    classDef k8s fill:#326CE5,stroke:#1F4FB8,color:#fff
+    class R,V proton
+    class ES,ESO,S,A k8s
 ```
 
-You keep your secrets in a Proton Pass vault as **Custom items**, with one field for each value. In your cluster, an `ExternalSecret` names the item and the fields you need. External Secrets Operator (ESO) asks proton-relay for each value, proton-relay reads it from your vault with Proton's official `pass-cli`, and ESO saves it as a normal Kubernetes Secret. The relay can only read, and only from the one vault you give it.
+You keep your secrets in a Proton Pass vault as **Custom items**, with one field for each value. An `ExternalSecret` in your cluster names the fields you need. External Secrets Operator (ESO) asks proton-relay for each one, the relay reads it from your vault, and ESO saves it as a normal Kubernetes Secret.
 
 ## Before you start
 
@@ -32,7 +48,7 @@ You keep your secrets in a Proton Pass vault as **Custom items**, with one field
 - A Kubernetes cluster with [External Secrets Operator](https://external-secrets.io/latest/introduction/getting-started/) installed
 - [`pass-cli`](https://github.com/protonpass/pass-cli) on your own computer, logged in to your account. You only need it to create the token in step 1. The relay brings its own.
 
-## Setup
+## Up and running in five steps
 
 ### 1. Create a vault and a read-only token
 
@@ -57,9 +73,16 @@ unset PAT
 kubectl label secret proton-relay -n external-secrets external-secrets.io/type=webhook
 ```
 
-`BRIDGE_TOKEN` is a random password that ESO uses to talk to the relay. The label allows ESO to use this Secret in the secret store from step 3.
+`BRIDGE_TOKEN` is a random password that ESO uses to talk to the relay. The label allows ESO to use this Secret in the secret store from step 3. Everything goes in the `external-secrets` namespace, next to ESO.
 
 ### 3. Deploy the relay
+
+Get the example manifests:
+
+```sh
+git clone https://github.com/stianmjo/proton-relay.git
+cd proton-relay
+```
 
 Set your vault name (`PROTON_PASS_VAULT`) in [`deploy/deployment.yaml`](deploy/deployment.yaml), then apply it together with the secret store:
 
@@ -72,13 +95,21 @@ The log should show `proton-relay ready | vault=Kubernetes`.
 
 ### 4. Add a secret to the vault
 
-In Proton Pass, create a **Custom item** in your vault, for example `postgres` in a folder called `my-app`. Give it a field for each value your app needs, such as `username` and `password`, and use hidden fields for anything secret. You choose the field names.
+In Proton Pass, create a **Custom item** in your vault and give it a field for each value your app needs. Use hidden fields for anything secret. You choose the names:
 
-The relay only reads Custom items. It refuses every other kind of item.
+```text
+Kubernetes              vault
+└── my-app              folder
+    └── postgres        Custom item
+        ├── username    text field
+        └── password    hidden field
+```
+
+Only Custom items are served, so use one even for a plain username and password.
 
 ### 5. Sync it into Kubernetes
 
-Point an `ExternalSecret` at the `proton-relay` store. Each key is the item's folder, its name and the field:
+Point an `ExternalSecret` at the `proton-relay` store. Each key is the folder, the item and the field, written like a path:
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -103,9 +134,15 @@ spec:
 kubectl get externalsecret postgres -n my-app     # STATUS should be SecretSynced
 ```
 
-More examples are in [`deploy/externalsecret.yaml`](deploy/externalsecret.yaml).
+That's it. Change the value in Proton Pass and the Secret follows at the next refresh. More examples are in [`deploy/externalsecret.yaml`](deploy/externalsecret.yaml).
 
-## Writing keys
+> [!TIP]
+> Don't want to wait for the refresh? Ask ESO to sync now:
+> ```sh
+> kubectl annotate externalsecret postgres -n my-app force-sync=$(date +%s) --overwrite
+> ```
+
+## Key cheat sheet
 
 | Key | Reads |
 |---|---|
@@ -148,13 +185,16 @@ kubectl rollout restart deploy/proton-relay -n external-secrets
 
 ### Update the relay
 
-New versions are listed on the [releases page](https://github.com/stianmjo/proton-relay/releases). Read the release notes first: a new major version, such as 4.0.0 after 3.x, can need changes on your side. Then set the new version in the `image:` line of `deploy/deployment.yaml` and apply it again:
+The example deployment runs the `latest` image, so a restart pulls the newest release:
 
 ```sh
-kubectl apply -f deploy/deployment.yaml
+kubectl rollout restart deploy/proton-relay -n external-secrets
 ```
 
-## Optional: health checks and network lockdown
+> [!IMPORTANT]
+> With `latest`, every restart picks up the newest release, including a new major version that can need changes on your side. Read the [release notes](https://github.com/stianmjo/proton-relay/releases) before you restart. To choose when you update, pin a version in the `image:` line instead: `4.1` gets the fixes for 4.1, and `4.1.1` stays exactly there.
+
+## Extra credit: health checks and network lockdown
 
 > [!WARNING]
 > Port 8080 also serves secrets. Don't point an uptime monitor at it.
@@ -169,6 +209,8 @@ Port 8081 answers `/health` and `/ready` and nothing else, so monitor `http://pr
    ```
 
 Then only ESO can reach port 8080, only your monitor can reach 8081, and the relay can only make DNS and HTTPS requests to the internet.
+
+## Reference
 
 <details>
 <summary><b>Configuration</b></summary>
@@ -220,6 +262,7 @@ Then only ESO can reach port 8080, only your monitor can reach 8081, and the rel
 - **`Configured vault not found`.** `PROTON_PASS_VAULT` must match the vault name exactly, and the PAT must have access to it.
 - **`403` for a key.** The item isn't a Custom item. Create a Custom item with the same fields and point the key at it.
 - **`409` for a key.** Two items or folders have the same name in the same place. Rename one, or use `id:<ItemID>`.
+- **`503` and `next attempt in ...` in the log.** A login to Proton failed, and the relay waits `LOGIN_BACKOFF_SECONDS` before the next one, so Proton doesn't lock it out for longer. ESO keeps retrying, and syncs resume once a login works.
 - **More detail.** Set `LOG_LEVEL=DEBUG` to log pass-cli's error messages.
 
 </details>
